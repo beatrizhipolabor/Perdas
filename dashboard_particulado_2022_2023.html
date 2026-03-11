@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perda por Particulado — Painel por Produto 2022–2023</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f4f6f9;
+  --card: #ffffff;
+  --border: #e2e6ea;
+  --text: #1a1f2e;
+  --muted: #6b7280;
+  --blue: #1a6ed8;
+  --blue-line: #3b82f6;
+  --red-dash: #c0392b;
+  --above-text: #b91c1c;
+  --below-text: #15803d;
+  --tag-bg: #eff6ff;
+  --tag-text: #1d4ed8;
+}
+
+body { background: var(--bg); font-family: 'IBM Plex Mono', monospace; color: var(--text); min-height: 100vh; }
+
+/* HEADER */
+.header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 20px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.header-left h1 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.25rem; color: var(--text); }
+.header-left h1 span { color: var(--blue); }
+.header-sub { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 3px; }
+.header-badge { background: var(--tag-bg); color: var(--tag-text); font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600; padding: 5px 12px; border-radius: 20px; border: 1px solid #bfdbfe; }
+
+/* LAYOUT */
+.container { display: flex; height: calc(100vh - 65px); }
+
+/* SIDEBAR */
+.sidebar { width: 230px; flex-shrink: 0; background: var(--card); border-right: 1px solid var(--border); overflow-y: auto; padding: 16px 0; }
+.sidebar-section-label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); padding: 0 16px 8px; font-weight: 600; }
+.prod-btn {
+  display: block; width: 100%; text-align: left; border: none; background: transparent; cursor: pointer;
+  padding: 9px 16px; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--muted);
+  border-left: 3px solid transparent; transition: all 0.15s; line-height: 1.4;
+}
+.prod-btn:hover { background: #f8fafc; color: var(--text); border-left-color: #bfdbfe; }
+.prod-btn.active { background: #eff6ff; color: var(--blue); font-weight: 600; border-left-color: var(--blue); }
+.prod-btn .prod-status { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
+.prod-btn .prod-last { font-size: 0.62rem; color: var(--muted); display: block; margin-top: 2px; padding-left: 14px; }
+
+/* MAIN */
+.main { flex: 1; overflow-y: auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 18px; }
+
+/* KPI STRIP */
+.kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; }
+.kpi-label { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 6px; }
+.kpi-val { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; color: var(--text); line-height: 1; }
+.kpi-val.above { color: var(--above-text); }
+.kpi-val.below { color: var(--below-text); }
+.kpi-sub { font-size: 0.62rem; color: var(--muted); margin-top: 4px; }
+
+/* CHART CARD */
+.chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px 24px 16px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chart-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+.chart-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.05rem; color: var(--text); }
+.chart-subtitle { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px; }
+.chart-legend { display: flex; gap: 16px; align-items: center; }
+.leg-item { display: flex; align-items: center; gap: 6px; font-size: 0.65rem; color: var(--muted); }
+.leg-line { width: 20px; height: 2px; border-radius: 1px; background: var(--blue-line); }
+.leg-line.dash { background: repeating-linear-gradient(90deg, var(--red-dash) 0, var(--red-dash) 5px, transparent 5px, transparent 9px); }
+.chart-wrap { flex: 1; min-height: 0; position: relative; }
+canvas { max-height: 320px; }
+
+/* TREND PILLS */
+.trend-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.trend-pill { font-size: 0.62rem; padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+.pill-up   { background: #fee2e2; color: #b91c1c; }
+.pill-down { background: #dcfce7; color: #15803d; }
+.pill-neu  { background: #f1f5f9; color: #475569; }
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Perda por <span>Particulado</span> — Por Produto</h1>
+    <div class="header-sub">Hipolabor · 2022 – 2023 · Baseline: 8,5%</div>
+  </div>
+  <div class="header-badge">11 produtos</div>
+</div>
+
+<div class="container">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main" id="main">
+    <div class="kpi-strip">
+      <div class="kpi-card"><div class="kpi-label">Último valor</div><div class="kpi-val" id="kpiLast">—</div><div class="kpi-sub" id="kpiLastDate">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Vs. Baseline</div><div class="kpi-val" id="kpiVsBase">—</div><div class="kpi-sub">Baseline 8,5%</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pico máximo</div><div class="kpi-val" id="kpiMax">—</div><div class="kpi-sub" id="kpiMaxDate">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Mínimo</div><div class="kpi-val" id="kpiMin">—</div><div class="kpi-sub" id="kpiMinDate">—</div></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title" id="chartTitle">—</div>
+          <div class="chart-subtitle">Perda por Particulado %</div>
+        </div>
+        <div class="chart-legend">
+          <div class="leg-item"><div class="leg-line"></div> Particulado %</div>
+          <div class="leg-item"><div class="leg-line dash"></div> Baseline 8,5%</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="myChart"></canvas>
+      </div>
+      <div class="trend-row" id="trendRow"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const BASELINE = 8.5;
+
+const PRODUTOS = [
+  {
+    key: "bromoprida",
+    name: "Bromoprida",
+    fullName: "BROMOPRIDA GEN 10MG/2ML",
+    labels: ["03/2022","04/2022","06/2023","07/2023","08/2023","09/2023","10/2023","11/2023"],
+    data:   [2.3, 3.9, 7.9, 5.6, 4.9, 7.5, 17.7, 5.5]
+  },
+  {
+    key: "escop_dipirona",
+    name: "Escop. + Dipirona",
+    fullName: "BUTIL. ESCOP. + DIPIRONA 5ML GEN",
+    labels: ["03/2022","04/2022","05/2022","06/2022","07/2022","08/2022","09/2022","10/2022","02/2023","03/2023","04/2023","05/2023","06/2023","07/2023","08/2023","09/2023","10/2023","11/2023","12/2023"],
+    data:   [1.2, 0.3, 1.7, 0.9, 0.7, 3.5, 3.9, 3.9, 3.4, 4.6, 5.2, 3.9, 1.6, 3.4, 3.8, 3.4, 5.5, 7.1, 5.5]
+  },
+  {
+    key: "escopolamina",
+    name: "Escopolamina",
+    fullName: "BUTIL. ESCOPOL. GEN 20MG/ML 1ML",
+    labels: ["06/2022","08/2022","05/2023","06/2023"],
+    data:   [1.3, 3.8, 11.1, 6.4]
+  },
+  {
+    key: "cetoprofeno",
+    name: "Cetoprofeno",
+    fullName: "CETOPROFENO 50MG/ML GEN X 2ML",
+    labels: ["03/2022","07/2022","08/2022","09/2022","12/2022","05/2023","06/2023","07/2023","09/2023","10/2023","11/2023","12/2023"],
+    data:   [2.3, 5.1, 5.1, 6.8, 8.1, 11.9, 10.6, 5.4, 10.6, 10.3, 12.4, 10.4]
+  },
+  {
+    key: "amiodarona",
+    name: "Amiodarona",
+    fullName: "CLOR. AMIODARONA GEN. 150MG",
+    labels: ["02/2022","03/2022","04/2022","06/2022","10/2022","11/2022","12/2022","01/2023","02/2023","04/2023","05/2023","06/2023"],
+    data:   [0.5, 0.8, 0.5, 0.7, 5.6, 8.8, 2.5, 2.3, 3.2, 7.2, 5.4, 9.0]
+  },
+  {
+    key: "tramadol",
+    name: "Tramadol",
+    fullName: "CLOR. DE TRAMADOL GEN.50MG/ML - 2ML",
+    labels: ["10/2022","11/2022","12/2022","03/2023","04/2023","12/2023"],
+    data:   [3.6, 5.4, 4.6, 2.5, 2.2, 6.4]
+  },
+  {
+    key: "midazolam",
+    name: "Midazolam",
+    fullName: "CLOR. MIDAZOLAM GEN. 5MG/ML",
+    labels: ["03/2022","05/2022","04/2023","06/2023","12/2023"],
+    data:   [2.3, 0.6, 4.0, 5.1, 4.5]
+  },
+  {
+    key: "ondansetrona",
+    name: "Ondansetrona",
+    fullName: "CLOR. ONDANSETRONA GEN.4MG/2ML",
+    labels: ["12/2022","12/2023"],
+    data:   [8.4, 7.0]
+  },
+  {
+    key: "dexametasona",
+    name: "Dexametasona",
+    fullName: "FOS.DIS. DEXAMETASONA GEN.4MG/ML",
+    labels: ["03/2022","04/2022","05/2022","06/2022","07/2022","09/2022","11/2022","02/2023","03/2023","04/2023","05/2023","06/2023","07/2023","08/2023","09/2023","10/2023"],
+    data:   [1.6, 1.4, 0.7, 0.7, 4.8, 5.8, 4.8, 5.0, 5.0, 6.7, 10.7, 7.2, 7.7, 7.2, 10.2, 9.9]
+  },
+  {
+    key: "clindamicina",
+    name: "Clindamicina",
+    fullName: "FOSF. CLINDAMICINA GEN 600MG/4ML",
+    labels: ["04/2022","05/2022","07/2022","08/2022","09/2022","10/2022","02/2023","03/2023","04/2023","07/2023","08/2023","09/2023","11/2023","12/2023"],
+    data:   [3.0, 1.5, 8.3, 6.2, 5.7, 1.9, 1.8, 5.3, 9.4, 7.0, 3.8, 4.4, 6.1, 8.0]
+  },
+  {
+    key: "prometazol",
+    name: "Prometazol",
+    fullName: "PROMETAZOL (Prometazina) 50MG/2ML",
+    labels: ["05/2022","06/2022","07/2022","08/2022","09/2022","11/2022","12/2022","02/2023","04/2023","05/2023","06/2023"],
+    data:   [4.3, 2.0, 6.0, 6.9, 7.5, 9.9, 10.6, 12.0, 4.4, 4.4, 22.5]
+  },
+];
+
+// BUILD SIDEBAR
+const sidebar = document.getElementById('sidebar');
+const lbl = document.createElement('div');
+lbl.className = 'sidebar-section-label';
+lbl.textContent = 'Produtos';
+sidebar.appendChild(lbl);
+
+PRODUTOS.forEach((p, i) => {
+  const last = p.data[p.data.length - 1];
+  const isAbove = last > BASELINE;
+  const btn = document.createElement('button');
+  btn.className = 'prod-btn' + (i === 0 ? ' active' : '');
+  btn.innerHTML = `
+    <span>
+      <span class="prod-status" style="background:${isAbove ? '#ef4444' : '#22c55e'}"></span>${p.name}
+    </span>
+    <span class="prod-last">${last.toFixed(1)}% · último</span>
+  `;
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.prod-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderChart(p);
+  });
+  sidebar.appendChild(btn);
+});
+
+// CHART
+let chartInstance = null;
+
+function renderChart(p) {
+  const last = p.data[p.data.length - 1];
+  const lastDate = p.labels[p.labels.length - 1];
+  const diff = last - BASELINE;
+  const maxVal = Math.max(...p.data);
+  const minVal = Math.min(...p.data);
+  const maxIdx = p.data.indexOf(maxVal);
+  const minIdx = p.data.indexOf(minVal);
+
+  document.getElementById('kpiLast').textContent = last.toFixed(1) + '%';
+  document.getElementById('kpiLast').className = 'kpi-val ' + (last > BASELINE ? 'above' : 'below');
+  document.getElementById('kpiLastDate').textContent = lastDate;
+
+  const vsEl = document.getElementById('kpiVsBase');
+  vsEl.textContent = (diff >= 0 ? '+' : '') + diff.toFixed(1) + 'pp';
+  vsEl.className = 'kpi-val ' + (diff > 0 ? 'above' : 'below');
+
+  document.getElementById('kpiMax').textContent = maxVal.toFixed(1) + '%';
+  document.getElementById('kpiMax').className = 'kpi-val above';
+  document.getElementById('kpiMaxDate').textContent = p.labels[maxIdx];
+
+  document.getElementById('kpiMin').textContent = minVal.toFixed(1) + '%';
+  document.getElementById('kpiMin').className = 'kpi-val below';
+  document.getElementById('kpiMinDate').textContent = p.labels[minIdx];
+
+  document.getElementById('chartTitle').textContent = 'Perda por Particulado — ' + p.name;
+
+  // Trend pills
+  const trendRow = document.getElementById('trendRow');
+  trendRow.innerHTML = '';
+  p.data.forEach((v, i) => {
+    if (i === 0) return;
+    const d = v - p.data[i - 1];
+    const pill = document.createElement('span');
+    pill.className = 'trend-pill ' + (d > 0.5 ? 'pill-up' : d < -0.5 ? 'pill-down' : 'pill-neu');
+    pill.textContent = p.labels[i] + ' ' + (d > 0 ? '▲' : d < 0 ? '▼' : '—') + Math.abs(d).toFixed(1) + 'pp';
+    trendRow.appendChild(pill);
+  });
+
+  const baseline = Array(p.data.length).fill(BASELINE);
+  const pointColors = p.data.map(v => v > BASELINE ? '#ef4444' : '#22c55e');
+
+  if (chartInstance) chartInstance.destroy();
+
+  const ctx = document.getElementById('myChart').getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 320);
+  gradient.addColorStop(0, 'rgba(59,130,246,0.18)');
+  gradient.addColorStop(1, 'rgba(59,130,246,0.01)');
+
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: p.labels,
+      datasets: [
+        {
+          label: 'Particulado %',
+          data: p.data,
+          borderColor: '#3b82f6',
+          backgroundColor: gradient,
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          pointBackgroundColor: pointColors,
+          pointBorderColor: pointColors,
+          pointBorderWidth: 1.5,
+          tension: 0.35,
+          fill: true,
+        },
+        {
+          label: 'Baseline 8,5%',
+          data: baseline,
+          borderColor: '#c0392b',
+          borderDash: [7, 4],
+          borderWidth: 1.8,
+          pointRadius: 3,
+          pointBackgroundColor: '#c0392b',
+          pointHoverRadius: 4,
+          tension: 0,
+          fill: false,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#fff',
+          titleColor: '#1a1f2e',
+          bodyColor: '#374151',
+          borderColor: '#e2e6ea',
+          borderWidth: 1,
+          padding: 12,
+          titleFont: { family: 'Syne', weight: '700', size: 13 },
+          bodyFont: { family: 'IBM Plex Mono', size: 11 },
+          callbacks: {
+            label: ctx => {
+              const v = ctx.parsed.y;
+              if (ctx.dataset.label === 'Baseline 8,5%') return `  Baseline: ${v.toFixed(1)}%`;
+              const d = v - BASELINE;
+              return `  Particulado: ${v.toFixed(1)}%  (${d >= 0 ? '+' : ''}${d.toFixed(1)}pp vs baseline)`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: '#f0f2f5' },
+          ticks: { font: { family: 'IBM Plex Mono', size: 10 }, color: '#9ca3af', maxRotation: 35 },
+          border: { color: '#e2e6ea' }
+        },
+        y: {
+          grid: { color: '#f0f2f5' },
+          ticks: { font: { family: 'IBM Plex Mono', size: 10 }, color: '#9ca3af', callback: v => v.toFixed(1) + '%' },
+          border: { color: '#e2e6ea' },
+          min: 0,
+        }
+      }
+    }
+  });
+}
+
+renderChart(PRODUTOS[0]);
+</script>
+</body>
+</html>
